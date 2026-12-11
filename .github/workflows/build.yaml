@@ -42,15 +42,22 @@ jobs:
         swap-storage: true
         docker-images: true
     - uses: actions/checkout@v4
-    - uses: s-weigand/setup-conda@v1.0.7
+    # GitHub's ubuntu-latest runners no longer preinstall Miniconda, which
+    # breaks s-weigand/setup-conda; install Miniforge via setup-miniconda.
+    - uses: conda-incubator/setup-miniconda@v3
       with:
-        python-version: "3.11"
+        miniforge-version: latest
+        activate-environment: ""
+        auto-activate: true
     # nvidia-virtual-packages supplies the __cuda_arch virtual package plugin so
     # CONDA_OVERRIDE_CUDA_ARCH works on GPU-less CI runners.
-    - run: conda install -c conda-forge constructor jinja2 conda-libmamba-solver nvidia-virtual-packages -y
-    - run: conda config --set solver libmamba
+    - shell: bash -el {0}
+      run: conda install -c conda-forge constructor jinja2 conda-libmamba-solver nvidia-virtual-packages -y
+    - shell: bash -el {0}
+      run: conda config --set solver libmamba
     #- run: wget https://repo.anaconda.com/pkgs/misc/conda-execs/conda-latest-${{ matrix.platform }}.exe -O conda.exe
-    - run: constructor ${{ matrix.name }} --platform ${{ matrix.platform }} #--conda-exe ./conda.exe
+    - shell: bash -el {0}
+      run: constructor ${{ matrix.name }} --platform ${{ matrix.platform }} #--conda-exe ./conda.exe
       env:
         CONDA_SOLVER: libmamba
         VERSION: ${{ env.version }}
