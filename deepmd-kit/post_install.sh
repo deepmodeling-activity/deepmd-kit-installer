@@ -10,6 +10,7 @@ The following executable files have been installed:
 2. LAMMPS: lmp -h
 3. DeePMD-kit i-Pi interface: dp_ipi
 4. MPICH: mpirun -h
+5. Horovod: horovod -h
 
 The following Python libraries have been installed:
 1. deepmd
