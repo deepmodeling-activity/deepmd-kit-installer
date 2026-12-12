@@ -13,18 +13,23 @@ jobs:
           - name: deepmd-kit
             variant: cpu
             cuda: ''
+            cuda_arch: ''
             platform: linux-64
           # Use the latest toolkit release in each supported CUDA major series.
+          # libcudnn >=9.26 requires cuda-arch >=7.5 (Turing+), so pass
+          # CONDA_OVERRIDE_CUDA_ARCH=7.5 when solving on GPU-less CI runners.
           - name: deepmd-kit
             variant: cuda12
             cuda: '12.9'
+            cuda_arch: '7.5'
             platform: linux-64
           - name: deepmd-kit
             variant: cuda13
-            cuda: '13.3'
+            cuda: '13.4'
+            cuda_arch: '7.5'
             platform: linux-64
     env:
-      version: "3.2.0"
+      version: "3.2.1"
     steps:
     - name: Free Disk Space (Ubuntu)
       uses: insightsengineering/disk-space-reclaimer@v1
@@ -37,18 +42,28 @@ jobs:
         swap-storage: true
         docker-images: true
     - uses: actions/checkout@v4
-    - uses: s-weigand/setup-conda@v1.0.7
+    # GitHub's ubuntu-latest runners no longer preinstall Miniconda, which
+    # breaks s-weigand/setup-conda; install Miniforge via setup-miniconda.
+    - uses: conda-incubator/setup-miniconda@v3
       with:
-        python-version: "3.11"
-    - run: conda install constructor jinja2 conda-libmamba-solver -y
-    - run: conda config --set solver libmamba
+        miniforge-version: latest
+        activate-environment: ""
+        auto-activate: true
+    # nvidia-virtual-packages supplies the __cuda_arch virtual package plugin so
+    # CONDA_OVERRIDE_CUDA_ARCH works on GPU-less CI runners.
+    - shell: bash -el {0}
+      run: conda install -c conda-forge constructor jinja2 conda-libmamba-solver nvidia-virtual-packages -y
+    - shell: bash -el {0}
+      run: conda config --set solver libmamba
     #- run: wget https://repo.anaconda.com/pkgs/misc/conda-execs/conda-latest-${{ matrix.platform }}.exe -O conda.exe
-    - run: constructor ${{ matrix.name }} --platform ${{ matrix.platform }} #--conda-exe ./conda.exe
+    - shell: bash -el {0}
+      run: constructor ${{ matrix.name }} --platform ${{ matrix.platform }} #--conda-exe ./conda.exe
       env:
         CONDA_SOLVER: libmamba
         VERSION: ${{ env.version }}
         CUDA_VERSION: ${{ matrix.cuda }}
         CONDA_OVERRIDE_CUDA: ${{ matrix.cuda }}
+        CONDA_OVERRIDE_CUDA_ARCH: ${{ matrix.cuda_arch }}
         CONDA_OVERRIDE_GLIBC: "2.28"
         CONDA_VERBOSITY: 3
     - name: Split oversized installer
